@@ -12,6 +12,7 @@ class CsvSource final : public ObservationSource {
 public:
     explicit CsvSource(std::istream& input);
     std::optional<Observation> next() override;
+    std::size_t line_number() const noexcept { return line_; }
 
 private:
     std::istream& input_;

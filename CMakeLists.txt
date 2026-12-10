@@ -51,7 +51,7 @@ add_executable(quantlab_demo src/main.cpp)
 target_link_libraries(quantlab_demo PRIVATE QuantLab::quantlab)
 quantlab_configure_target(quantlab_demo)
 
-add_executable(quantlab_cli app/main.cpp app/csv.cpp)
+add_executable(quantlab_cli app/main.cpp app/csv.cpp app/cadence.cpp app/output_file.cpp)
 target_link_libraries(quantlab_cli PRIVATE QuantLab::quantlab)
 quantlab_configure_target(quantlab_cli)
 

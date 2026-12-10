@@ -15,16 +15,22 @@
 新命令读取 `date,close` 文件或标准输入，逐行校验、计算和输出指标 CSV。
 旧的四个批量函数和 `quantlab_demo` 不变。八个输出包括简单/对数收益率、
 SMA、EMA、Wilder RSI、年化样本波动率、当前回撤和最大回撤。
-波动率用截至当前的全部收益率计算，不是滚动波动率；样本不够的值留空。
+年化波动率用截至当前的全部收益率计算；未明确设置频率或样本不够时留空。
 
 ```powershell
-.\build\Release\quantlab_cli.exe --csv examples/prices.csv --sma 3 --ema 3 --rsi 2
+.\build\Release\quantlab_cli.exe --csv examples/prices.csv --sma 3 --ema 3 --rsi 2 --periods 252 --max-gap-days 4 --out indicators.csv
 ```
 
 单配置生成器下去掉路径里的 `Release`；Linux 使用 `./build/quantlab_cli`。
 例如前 3 个收盘价 100、102、101，第三天 SMA 和 EMA 都是 101，
 RSI 约 66.67。输出中回撤用小数表示。CSV 行有错时程序不悄悄跳过，
-输出到 stderr 并返回非零；此时 stdout 可能已有部分结果，不应当作完整文件。
+程序会向 stderr 报原始行号并返回非零。stdout 可能已有部分结果；
+`--out` 则先写临时文件，全部成功才更换目标文件，也避免旧版 PowerShell
+重定向生成 UTF-16LE。绘图前确认命令成功。
+
+`--periods 252 --max-gap-days 4` 表示一年按 252 期计算、相邻观测最多容许
+相差 4 个日历日。超过上限后，年化列从缺口处起留空，其他指标照常输出。
+这不是交易日历校验；门槛需要按数据来源选择。
 
 俄文 [需求验收](docs/requirements.md) 对应实际测试；
 [架构图和决策](docs/architecture.md) 说明为何让计算核心只接触输入/输出接口，
