@@ -1,0 +1,5 @@
+---
+Checks: '-*,clang-analyzer-*,bugprone-dangling-handle,bugprone-use-after-move'
+WarningsAsErrors: '*'
+HeaderFilterRegex: '(^|/)(app|include/quantlab)/'
+...
