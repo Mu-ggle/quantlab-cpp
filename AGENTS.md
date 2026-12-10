@@ -51,6 +51,10 @@ The generated site is `build-docs/docs/html/index.html`.
 - Keep input generation outside benchmark loops and retain results with
   `benchmark::DoNotOptimize`. Measure optimized Release builds.
 - Add meaningful tests when behavior changes, including relevant boundaries.
+- Run the separate static checks with `bash scripts/check_static.sh` on Linux.
+  Use the review checklist in `docs/review-process.md` before an integration.
+  In a pull request, disclose AI-assisted changes and describe how the diff was
+  checked. Never mark self-review as independent approval.
 - Keep project warnings enabled; fix their causes instead of suppressing them.
 
 ## Completion and limits
