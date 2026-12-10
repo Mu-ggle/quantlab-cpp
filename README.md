@@ -10,7 +10,79 @@
 
 **[Документация Doxygen](https://Mu-ggle.github.io/quantlab-cpp/)** ·
 **[Запуски CI и результаты benchmark](https://github.com/Mu-ggle/quantlab-cpp/actions/workflows/ci.yml)** ·
-**[中文说明与答辩指南](README.zh-CN.md)**
+**[中文项目文档](README.zh-CN.md)**
+
+## Быстрая приёмка
+
+**Два сценария:** воспроизвести результат на примере и убедиться, что ошибка
+во входных данных не повреждает уже сохранённый отчёт. Команды выполняются
+из корня репозитория; оба сценария сохраняют отчёты только во временную папку.
+
+Если CLI ещё не собран (нужны CMake ≥ 3.22 и компилятор C++17):
+
+```text
+cmake -S . -B build-acceptance -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DQUANTLAB_BUILD_BENCHMARKS=OFF
+cmake --build build-acceptance --config Release --target quantlab_cli
+```
+
+<details>
+<summary>Linux / macOS (sh)</summary>
+
+```sh
+(
+  set -eu
+  cli=./build-acceptance/quantlab_cli
+  tmp=$(mktemp -d)
+  report="$tmp/indicators.csv"
+
+  "$cli" --csv examples/prices.csv --sma 3 --ema 3 --rsi 2 \
+    --periods 252 --max-gap-days 4 --out "$report"
+  sed -n '4p' "$report"
+
+  cp "$report" "$tmp/before.csv"
+  printf 'date,close\n2026-01-05,100\n2026-01-06,102\n2026-02-30,101\n' > "$tmp/bad.csv"
+  status=0
+  "$cli" --csv "$tmp/bad.csv" --periods 252 --max-gap-days 4 --out "$report" || status=$?
+  test "$status" -eq 1
+  cmp "$tmp/before.csv" "$report"
+  printf 'OK: exit %s, report unchanged (%s)\n' "$status" "$report"
+)
+```
+
+</details>
+
+<details>
+<summary>Windows (PowerShell)</summary>
+
+```powershell
+$cli = '.\build-acceptance\Release\quantlab_cli.exe'
+if (-not (Test-Path -LiteralPath $cli)) { $cli = '.\build-acceptance\quantlab_cli.exe' }
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ('quantlab-acceptance-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $tmp | Out-Null
+$report = Join-Path $tmp 'indicators.csv'
+
+& $cli --csv examples/prices.csv --sma 3 --ema 3 --rsi 2 --periods 252 --max-gap-days 4 --out $report
+if ($LASTEXITCODE -ne 0) { throw 'Valid example failed' }
+Get-Content -LiteralPath $report -TotalCount 4 | Select-Object -Last 1
+
+$before = (Get-FileHash -LiteralPath $report -Algorithm SHA256).Hash
+$bad = Join-Path $tmp 'bad.csv'
+[IO.File]::WriteAllText($bad, ('date,close','2026-01-05,100','2026-01-06,102','2026-02-30,101' -join [Environment]::NewLine))
+& $cli --csv $bad --periods 252 --max-gap-days 4 --out $report
+$status = $LASTEXITCODE
+if ($status -ne 1 -or (Get-FileHash -LiteralPath $report -Algorithm SHA256).Hash -ne $before) {
+    throw 'Expected exit code 1 and an unchanged report'
+}
+"OK: exit $status, report unchanged ($report)"
+```
+
+</details>
+
+**Ожидаемый результат.** Для третьего наблюдения (`2026-01-07`):
+SMA = 101, RSI ≈ 66,67, просадка ≈ 0,98 % (около `0.009804` в CSV).
+Затем ожидается диагностика `CSV line 4`, код выхода 1 и строка
+`OK: exit 1, report unchanged`. Эти сценарии также проверяются
+[сквозным тестом CLI](tests/cli_checks.cmake).
 
 ## Второй этап: потоковый анализ цен
 
@@ -201,9 +273,7 @@ pull request и вручную. Он собирает проект, запуск
 завершения проверок. После публикации badge выше показывает статус
 workflow в удаленном репозитории.
 
-Первичная настройка репозитория: **Settings → Pages → Build and
-deployment → Source → GitHub Actions**. Сам репозиторий должен быть
-публичным. Ссылка на опубликованную документацию:
+Опубликованная документация:
 <https://Mu-ggle.github.io/quantlab-cpp/>.
 
 Локальная генерация:
@@ -216,41 +286,20 @@ cmake --build build --target docs
 Результат: `build/docs/html/index.html`. Предупреждения Doxygen считаются
 ошибками и останавливают проверку документации.
 
-### Первичная публикация
+## Проверяемые материалы
 
-После установки GitHub CLI войдите в свой аккаунт и запустите скрипт
-из корня проекта в PowerShell 7:
-
-```powershell
-gh auth login --hostname github.com --git-protocol https --web --scopes workflow
-pwsh -File scripts/publish.ps1 -Owner YOUR_LOGIN
-```
-
-Замените `YOUR_LOGIN` своим GitHub login. Скрипт предназначен для создания
-публичного репозитория `quantlab-cpp`, подстановки владельца в ссылки,
-включения Pages, отправки проекта и проверки удаленного CI. До выполнения
-скрипта ссылки на репозиторий и сайт являются шаблонами. Успех подтверждается только
-завершившимся workflow и доступным сайтом документации.
-
-## Соответствие критериям задания
-
-| Баллы | Критерий | Где проверять |
-| :---: | :--- | :--- |
-| 2 | Публичный репозиторий, структура, описание и сборка | Этот README; `src`, `tests`, `benchmarks` |
-| 4 | CMake и успешная автоматическая сборка | `CMakeLists.txt`; журнал CI |
-| 4 | Unit-тесты на C++ и их успешный запуск в CI | `tests`; шаг CTest |
-| 4 | Benchmark и автоматическое измерение в CI | `benchmarks`; журнал с таблицей времени |
-| 4 | Doxygen и автоматическая публикация | `docs/Doxyfile.in`; Pages и шаг развертывания |
-| 2 | Конфигурация ИИ-агента | `AGENTS.md` в корне |
-
-Всего: **20 баллов по рубрике**. Для полного зачета пунктов 2-5 требуется
-успешный удаленный CI, а для документации - доступный опубликованный сайт.
-Наличие конфигурационных файлов само по себе это не подтверждает.
+| Компонент | Материалы для проверки |
+| :--- | :--- |
+| Сборка | `CMakeLists.txt`, шаг сборки в GitHub Actions |
+| Модульные и сквозные тесты | `tests/`, отчёт CTest |
+| Измерения производительности | `benchmarks/`, результаты Google Benchmark в журнале CI и отдельный `scripts/benchmark_cli.py` |
+| Архитектура и ограничения | [C4 и ADR](docs/architecture.md), [требования](docs/requirements.md) |
+| Проверка расчётов и обработка ошибок | [Пост-анализ](docs/post-analysis.md), раздел «Быстрая приёмка» выше |
+| Справочник API | [Документация Doxygen](https://Mu-ggle.github.io/quantlab-cpp/) |
 
 ## Использование ИИ
 
-Проект создан с помощью ИИ в соответствии с условием домашнего задания.
-`AGENTS.md` описывает назначение проекта, команды сборки, тестирования и
-измерений, стиль кода и ограничения для последующих изменений. Перед
-сдачей нужно понимать формулы и уметь показать успешный CI и сайт
-документации; китайский файл содержит краткий разбор для подготовки.
+При разработке и подготовке документации использовалась помощь ИИ.
+Файл `AGENTS.md` описывает структуру проекта, команды проверки и правила
+изменения кода. Результаты можно воспроизвести по исходному коду, тестам и
+командам в этом README.

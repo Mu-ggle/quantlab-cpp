@@ -1,16 +1,16 @@
-# QuantLab 中文使用说明与答辩准备
+# QuantLab 中文项目文档
 
 这是一个 C++17 金融时间序列分析小项目，包含简单收益率、移动平均、
-年化样本波动率和最大回撤四个函数。作业的主要评分对象是工程流程，
-因此项目把源码、测试、性能基准和文档分开放置，并通过 GitHub Actions
+年化样本波动率和最大回撤四个批量函数，以及逐行分析 CSV 的命令行工具。
+项目将源码、测试、性能基准和文档分开放置，并通过 GitHub Actions
 自动执行构建、测试、测速和文档发布。
 
 - [公开仓库](https://github.com/Mu-ggle/quantlab-cpp)
 - [CI 运行记录和性能输出](https://github.com/Mu-ggle/quantlab-cpp/actions/workflows/ci.yml)
 - [Doxygen 在线文档](https://Mu-ggle.github.io/quantlab-cpp/)
-- [面向老师的俄语 README](README.md)
+- [俄语项目文档](README.md)
 
-## 第二次作业：把演示补成可用的工具
+## 流式分析命令行工具
 
 新命令读取 `date,close` 文件或标准输入，逐行校验、计算和输出指标 CSV。
 旧的四个批量函数和 `quantlab_demo` 不变。八个输出包括简单/对数收益率、
@@ -23,8 +23,7 @@ SMA、EMA、Wilder RSI、年化样本波动率、当前回撤和最大回撤。
 
 单配置生成器下去掉路径里的 `Release`；Linux 使用 `./build/quantlab_cli`。
 例如前 3 个收盘价 100、102、101，第三天 SMA 和 EMA 都是 101，
-RSI 约 66.67。输出中回撤用小数表示。CSV 行有错时程序不悄悄跳过，
-程序会向 stderr 报原始行号并返回非零。stdout 可能已有部分结果；
+RSI 约 66.67。输出中回撤用小数表示。CSV 行有错时，程序会向 stderr 报原始行号并返回非零。stdout 可能已有部分结果；
 `--out` 则先写临时文件，全部成功才更换目标文件，也避免旧版 PowerShell
 重定向生成 UTF-16LE。绘图前确认命令成功。
 
@@ -88,9 +87,9 @@ cmake --build build --target docs
 
 之后用浏览器打开 `build/docs/html/index.html`。
 
-## 四个函数需要讲清楚什么
+## 批量 API
 
-| 函数 | 可以这样解释 |
+| 函数 | 定义与输出 |
 | :--- | :--- |
 | `simple_returns` | 相邻价格的比例减 1。100 涨到 110 的收益率是 0.1，即 10%。n 个价格得到 n-1 个收益率。 |
 | `moving_average` | 对每个完整窗口求平均。窗口大小为 w 时输出 n-w+1 个结果；通过移除旧值、加入新值把复杂度降到 O(n)。 |
@@ -110,65 +109,13 @@ cmake --build build --target docs
 数学量仍是样本标准差乘以 `sqrt(periods_per_year)`。这些措施改善数值
 表现，不意味着浮点运算没有舍入误差。
 
-## 工程部分的答辩要点
+## 测试、性能与文档
 
-**为什么用 CMake？** 它描述目标、依赖关系和编译选项，生成平台对应的
-构建系统。`cmake -S . -B build` 是配置；`cmake --build build` 才是编译。
-库目标供 demo、测试和 benchmark 共同链接，避免复制实现。
-
-**单元测试和 benchmark 有什么区别？** doctest 判断结果是否正确；
-Google Benchmark 重复运行函数并估计时间。前者通过不能证明速度快，
-后者速度快也不能证明结果正确。CTest 负责发现并启动测试程序。
-
-**怎样避免 benchmark 被编译器删掉？** 使用 Google Benchmark 的
-`DoNotOptimize` 保留对计算结果的使用。输入数据在计时循环之外生成。
-返回向量的内存分配是函数本身的工作，因此包含在相应函数的耗时内。
-
-**为什么在 Release 下测速？** 优化设置会显著影响性能；应记录构建模式。
-共享 CI 机器的负载会变化，单次结果主要证明自动测速流程可用，不能把
-不同机器的绝对时间直接当成算法改进幅度。
-
-**Doxygen 做什么？** 它从头文件中的 API 注释和文档主页生成 HTML。
-CI 自动生成后交给 GitHub Pages 发布；代码 push 后可以重新构建更新。
-严格警告配置可以让缺失或错误的文档在检查阶段暴露。
-
-**AGENTS.md 做什么？** 它给后续 AI 编程助手说明项目目的、目录、
-构建和验证命令以及修改限制。它是协作规范，不是可执行程序。
-
-## 提交前逐项验收
-
-首次发布可以使用项目脚本。安装 GitHub CLI 后，在 PowerShell 7 中执行：
-
-```powershell
-gh auth login --hostname github.com --git-protocol https --web --scopes workflow
-pwsh -File scripts/publish.ps1 -Owner YOUR_LOGIN
-```
-
-把 `YOUR_LOGIN` 换成自己的 GitHub 用户名。脚本用于创建公开的
-`quantlab-cpp` 仓库、替换文档链接中的用户名、启用 Pages、推送项目并
-检查远程 CI。执行发布脚本前，仓库与文档网站的链接是待替换模板。
-只有实际成功的运行和可访问的网站才能作为已完成的证据。
-
-| 分值 | 验收内容 | 向老师展示的证据 |
-| :---: | :--- | :--- |
-| 2 | 仓库公开，目录清楚，README 说明用途和构建 | 不登录也能打开的仓库首页 |
-| 4 | CMake 构建在 push 后自动成功 | GitHub Actions 对应提交的构建日志 |
-| 4 | 使用 C++ 测试框架且 CI 测试成功 | CTest 成功日志及 `tests/` 代码 |
-| 4 | 使用 benchmark 工具且 CI 自动测速 | 日志中的函数、数据规模和耗时表格 |
-| 4 | Doxygen 文档自动发布，README 有链接 | 成功部署记录和可打开的文档网站 |
-| 2 | 根目录有 AI 代理配置 | `AGENTS.md` |
-
-题目明确：第 2-5 项只有在远程 CI 实际成功运行时才给满分，否则只给
-一半。不能只检查本地构建或 YAML 文件。首次启用 Pages 时，在仓库
-**Settings → Pages → Build and deployment → Source** 选择
-**GitHub Actions**。等待部署完成后，再从 README 点击在线文档链接验证。
-
-如果 CI 失败，先打开失败步骤的日志，从第一条真实错误开始排查。修改
-后再次 push，确认绿色状态属于准备提交的最新 commit。不要把旧提交
-的成功结果当成新提交已通过。
+- **测试：** doctest 验证计算与输入边界，CTest 同时运行单元测试和 CLI 端到端测试。
+- **性能：** Google Benchmark 在 Release 构建下测量算法；端到端脚本另外测量 CSV 读取、计算与文件输出。不同机器的绝对耗时不能直接比较。
+- **文档：** Doxygen 从 API 注释生成 HTML，GitHub Actions 在自动检查通过后发布到 GitHub Pages。
+- **复现：** [快速验收](README.md#быстрая-приёмка) 提供正常计算与错误输入保护两个用例；[事后分析](docs/post-analysis.md) 包含手算对照、失败案例和适用边界。
 
 ## AI 使用说明
 
-本项目按老师允许的方式使用 AI 辅助完成。答辩时应如实说明使用方式，
-并能够解释函数、边界检查、测试和 CI 流程。上面的说明用于学习和复现，
-不应把尚未发生的远程成功记录写成已经完成。
+开发及文档编写中使用了 AI 辅助。`AGENTS.md` 记录项目结构、构建与测试命令及代码维护约定。

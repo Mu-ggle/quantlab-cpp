@@ -58,9 +58,7 @@ The generated site is `build-docs/docs/html/index.html`.
 - Before finishing a code task, build the affected project and run CTest.
   Run the benchmark when performance behavior changes and regenerate Doxygen
   when public contracts change. Report actual results and any unrun checks.
-- Change CI/CD or publish externally only when requested or necessary for the
-  user's current authorized task. The initial course setup explicitly includes
-  configuring CI/CD and publishing this project and its documentation.
+- Modify CI/CD or publish externally only with explicit maintainer authorization.
 - Do not disable tests, sanitizer checks, or strict documentation checks to make
   a failed run green. Diagnose and fix the underlying issue.
 - Do not alter third-party dependency sources; update pinned versions and hashes
