@@ -6,3 +6,4 @@
 *.in text eol=lf
 CMakeLists.txt text eol=lf
 *.ps1 text eol=crlf
+/tests/fixtures/prices-bom-crlf.csv -text -diff

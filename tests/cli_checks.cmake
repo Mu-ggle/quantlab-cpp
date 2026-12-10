@@ -28,9 +28,8 @@ if(NOT stdin_result EQUAL 0 OR NOT "${stdin_out}" STREQUAL "${stdout}")
     message(FATAL_ERROR "stdin and file should generate identical CSV")
 endif()
 
-string(ASCII 239 187 191 bom)
-file(WRITE "${BINARY_DIR}/cli-bom-crlf.csv" "${bom}date,close\r\n2026-01-05,100\r\n")
-expect_exit(bom_crlf 0 --csv "${BINARY_DIR}/cli-bom-crlf.csv")
+# Use exact fixture bytes; CMake file(WRITE) translates newlines on Windows.
+expect_exit(bom_crlf 0 --csv "${CMAKE_CURRENT_LIST_DIR}/fixtures/prices-bom-crlf.csv")
 if(NOT stdout MATCHES "2026-01-05,100,,,,,,,0,0")
     message(FATAL_ERROR "UTF-8 BOM and CRLF should be accepted")
 endif()
