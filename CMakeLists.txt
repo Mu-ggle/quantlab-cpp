@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(QuantLab VERSION 1.0.0 DESCRIPTION "Tested C++ time-series analytics" LANGUAGES CXX)
+project(QuantLab VERSION 1.1.0 DESCRIPTION "Tested C++ time-series analytics" LANGUAGES CXX)
 
 set(CMAKE_CXX_EXTENSIONS OFF)
 include(CTest)
@@ -36,14 +36,24 @@ function(quantlab_configure_target target)
     endif()
 endfunction()
 
-add_library(quantlab STATIC src/analytics.cpp)
+add_library(quantlab STATIC src/analytics.cpp src/stream.cpp)
 add_library(QuantLab::quantlab ALIAS quantlab)
 target_include_directories(quantlab PUBLIC "${PROJECT_SOURCE_DIR}/include")
 quantlab_configure_target(quantlab)
 
+add_custom_target(check-architecture
+    COMMAND "${CMAKE_COMMAND}" "-DPROJECT_ROOT=${PROJECT_SOURCE_DIR}"
+            -P "${PROJECT_SOURCE_DIR}/cmake/CheckArchitecture.cmake"
+    VERBATIM)
+add_dependencies(quantlab check-architecture)
+
 add_executable(quantlab_demo src/main.cpp)
 target_link_libraries(quantlab_demo PRIVATE QuantLab::quantlab)
 quantlab_configure_target(quantlab_demo)
+
+add_executable(quantlab_cli app/main.cpp app/csv.cpp)
+target_link_libraries(quantlab_cli PRIVATE QuantLab::quantlab)
+quantlab_configure_target(quantlab_cli)
 
 # Exact upstream commits plus SHA-256 hashes make clean builds reproducible.
 if(BUILD_TESTING)

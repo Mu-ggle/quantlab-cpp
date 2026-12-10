@@ -10,6 +10,26 @@
 - [Doxygen 在线文档](https://Mu-ggle.github.io/quantlab-cpp/)
 - [面向老师的俄语 README](README.md)
 
+## 第二次作业：把演示补成可用的工具
+
+新命令读取 `date,close` 文件或标准输入，逐行校验、计算和输出指标 CSV。
+旧的四个批量函数和 `quantlab_demo` 不变。八个输出包括简单/对数收益率、
+SMA、EMA、Wilder RSI、年化样本波动率、当前回撤和最大回撤。
+波动率用截至当前的全部收益率计算，不是滚动波动率；样本不够的值留空。
+
+```powershell
+.\build\Release\quantlab_cli.exe --csv examples/prices.csv --sma 3 --ema 3 --rsi 2
+```
+
+单配置生成器下去掉路径里的 `Release`；Linux 使用 `./build/quantlab_cli`。
+例如前 3 个收盘价 100、102、101，第三天 SMA 和 EMA 都是 101，
+RSI 约 66.67。输出中回撤用小数表示。CSV 行有错时程序不悄悄跳过，
+输出到 stderr 并返回非零；此时 stdout 可能已有部分结果，不应当作完整文件。
+
+俄文 [需求验收](docs/requirements.md) 对应实际测试；
+[架构图和决策](docs/architecture.md) 说明为何让计算核心只接触输入/输出接口，
+而不直接读取 CSV。算法不缓存整个时序，核心只为 SMA 保留一个窗口。
+
 ## 本地运行
 
 需要 CMake 3.22 或更新版本、支持 C++17 的编译器。首次配置会下载固定版本的 doctest
