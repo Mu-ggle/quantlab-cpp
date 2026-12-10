@@ -49,7 +49,8 @@ RSI ≈ 66,67 и просадку ≈ 0,98 %. EMA и RSI не выдают да�
 [Требования и приёмка](docs/requirements.md) ·
 [Архитектура C4](docs/architecture.md) ·
 [ADR 1](docs/adr/0001-ports.md) · [ADR 2](docs/adr/0002-stream.md) ·
-[ADR 3](docs/adr/0003-csv.md)
+[ADR 3](docs/adr/0003-csv.md) ·
+[Пост-анализ и проверка результатов](docs/post-analysis.md)
 
 ## Структура
 
